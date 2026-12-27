@@ -10,3 +10,16 @@ body {
 .navbar {
   border-bottom: 3px solid #3979d4;
 }
+
+/* Keep wide figures and equations within the article on small screens. */
+main img {
+  max-width: 100%;
+  height: auto;
+}
+
+main .math.display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
