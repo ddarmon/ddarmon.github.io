@@ -2,15 +2,15 @@
 <rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns0="http://www.w3.org/2005/Atom" version="2.0">
 <channel>
 <title>Practically Insignificant</title>
-<link>https://ddarmon.github.io/</link>
-<ns0:link href="https://ddarmon.github.io/tags/worked-examples/index.xml" rel="self" type="application/rss+xml" />
+<link>https://blog.thirdorderscientist.org/</link>
+<ns0:link href="https://blog.thirdorderscientist.org/tags/worked-examples/index.xml" rel="self" type="application/rss+xml" />
 <description>Musings at the End of the Anthropocene</description>
 <generator>quarto-1.11.9</generator>
 <lastBuildDate>Sat, 02 Dec 2023 05:00:00 GMT</lastBuildDate>
 <item>
   <title>Inference via Stan for the Mean and Variance of a Gaussian (“Normal”) Population with Weakly Informative and Fiducial Priors</title>
   <dc:creator>David Darmon</dc:creator>
-  <link>https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</link>
+  <link>https://blog.thirdorderscientist.org/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</link>
   <description> 
 
 
@@ -387,7 +387,7 @@ font-style: inherit;"&gt;TRUE&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -482,7 +482,7 @@ font-style: inherit;"&gt;2001&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -706,7 +706,7 @@ font-style: inherit;"&gt;2001&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -778,7 +778,7 @@ font-style: inherit;"&gt;1&lt;/span&gt; &lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&l
 <item>
   <title>Bounded Bayes: Markov Chain Monte Carlo (MCMC) for Posteriors of Bounded Parameters</title>
   <dc:creator>David Darmon</dc:creator>
-  <link>https://ddarmon.github.io/post/bounded-bayes/</link>
+  <link>https://blog.thirdorderscientist.org/post/bounded-bayes/</link>
   <description> 
 
 
@@ -1033,7 +1033,7 @@ font-style: inherit;"&gt;1000&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&g
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/bounded-bayes/index_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/bounded-bayes/index_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -1117,7 +1117,7 @@ font-style: inherit;"&gt;'blue'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/bounded-bayes/index_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/bounded-bayes/index_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;

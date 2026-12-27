@@ -2,15 +2,15 @@
 <rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns0="http://www.w3.org/2005/Atom" version="2.0">
 <channel>
 <title>Practically Insignificant</title>
-<link>https://ddarmon.github.io/</link>
-<ns0:link href="https://ddarmon.github.io/categories/confidence-functions/index.xml" rel="self" type="application/rss+xml" />
+<link>https://blog.thirdorderscientist.org/</link>
+<ns0:link href="https://blog.thirdorderscientist.org/categories/confidence-functions/index.xml" rel="self" type="application/rss+xml" />
 <description>Musings at the End of the Anthropocene</description>
 <generator>quarto-1.11.9</generator>
 <lastBuildDate>Sat, 02 Dec 2023 05:00:00 GMT</lastBuildDate>
 <item>
   <title>How Confident Are We that Masks “Work”? Confidence Functions and the DANMASK-19 Study</title>
   <dc:creator>David Darmon</dc:creator>
-  <link>https://ddarmon.github.io/post/confidence-covid-mask-protection/</link>
+  <link>https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/</link>
   <description> 
 
 
@@ -203,7 +203,7 @@ font-style: inherit;"&gt;'p[1] - p[2]'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&l
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -290,7 +290,7 @@ font-style: inherit;"&gt;0.5&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -339,14 +339,14 @@ font-style: inherit;"&gt;riskratio.conf&lt;/span&gt;(x, n)&lt;/span&gt;&lt;/code
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
@@ -425,14 +425,14 @@ font-style: inherit;"&gt;oddsratio.conf&lt;/span&gt;(x, n)&lt;/span&gt;&lt;/code
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;div class="cell-output-display"&gt;
 &lt;div&gt;
 &lt;figure class="figure"&gt;
-&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://blog.thirdorderscientist.org/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
 &lt;/figure&gt;
 &lt;/div&gt;
 &lt;/div&gt;
