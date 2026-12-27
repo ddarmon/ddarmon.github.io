@@ -1,0 +1,12 @@
+/* Basic accent color for demo blog */
+.navbar-brand {
+  font-weight: 600;
+}
+
+body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.navbar {
+  border-bottom: 3px solid #3979d4;
+}

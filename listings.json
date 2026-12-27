@@ -1,0 +1,14 @@
+[
+  {
+    "listing": "/index.html",
+    "items": [
+      "/post/2023-12-02-estimating-the-unconditional-median-with-deep-learning-a-practical-approach-using-r-and-keras/index.html",
+      "/post/2023-12-02-how-to-burn-money-and-computing-power-for-a-simple-median/index.html",
+      "/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index.html",
+      "/post/bounded-bayes/index.html",
+      "/post/confidence-covid-mask-protection/index.html",
+      "/post/salvaging-lost-significance-via-randomization-randomized-p-values-for-discrete-test-statistics/index.html",
+      "/post/the-land-of-lost-significance-exact-tests-with-discrete-test-statistics/index.html"
+    ]
+  }
+]

@@ -1,20 +1,525 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>confidence functions on Practically Insignificant</title>
-    <link>/tags/confidence-functions/</link>
-    <description>Recent content in confidence functions on Practically Insignificant</description>
-    <generator>Hugo -- gohugo.io</generator>
-    <language>en-us</language>
-    <lastBuildDate>Fri, 04 Dec 2020 00:00:00 +0000</lastBuildDate>
-    <atom:link href="/tags/confidence-functions/index.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>How Confident Are We that Masks &#34;Work&#34;? Confidence Functions and the DANMASK-19 Study</title>
-      <link>/post/confidence-covid-mask-protection/</link>
-      <pubDate>Fri, 04 Dec 2020 00:00:00 +0000</pubDate>
-      <guid>/post/confidence-covid-mask-protection/</guid>
-      <description>Attention Conservation Notice: I use a recent study about COVID-19 as an excuse to demo an R package I am developing. Some other reasons not to read this: (a) I am not an epidemiologist and (b) I do not plan to explain confidence functions enough for the uninitiated to make sense of this post.
-Andrew Gelman had an interesting post recently about the DANMASK-19 trial out of Denmark. This study randomized individuals to recieve a mask recommendation and a supply of 50 surgical masks (or not):</description>
-    </item>
-  </channel>
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns0="http://www.w3.org/2005/Atom" version="2.0">
+<channel>
+<title>Practically Insignificant</title>
+<link>https://ddarmon.github.io/</link>
+<ns0:link href="https://ddarmon.github.io/tags/confidence-functions/index.xml" rel="self" type="application/rss+xml" />
+<description>Musings at the End of the Anthropocene</description>
+<generator>quarto-1.11.9</generator>
+<lastBuildDate>Sat, 02 Dec 2023 05:00:00 GMT</lastBuildDate>
+<item>
+  <title>How Confident Are We that Masks “Work”? Confidence Functions and the DANMASK-19 Study</title>
+  <dc:creator>David Darmon</dc:creator>
+  <link>https://ddarmon.github.io/post/confidence-covid-mask-protection/</link>
+  <description> 
+
+
+
+
+&lt;!--
+
+Time spent:
+
+061220, 30 min
+061220, 38 min
+
+--&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;&lt;strong&gt;Attention Conservation Notice:&lt;/strong&gt; I use a recent study about COVID-19 as an excuse to demo an R package I am developing. Some other reasons not to read this: (a) I am not an epidemiologist and (b) I do not plan to explain confidence functions enough for the uninitiated to make sense of this post.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Andrew Gelman had an interesting &lt;a href="https://statmodeling.stat.columbia.edu/2020/12/04/discussion-of-uncertainties-in-the-coronavirus-mask-study-leads-us-to-think-about-some-issues/"&gt;post&lt;/a&gt; recently about the &lt;a href="https://www.acpjournals.org/doi/10.7326/M20-6817"&gt;DANMASK-19 trial&lt;/a&gt; out of Denmark. This study randomized individuals to recieve a mask recommendation and a supply of 50 surgical masks (or not):&lt;/p&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;Encouragement to follow social distancing measures for coronavirus disease 2019, plus either no mask recommendation or a recommendation to wear a mask when outside the home among other persons together with a supply of 50 surgical masks and instructions for proper use.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;From that study’s results synopsis:&lt;/p&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;A total of 3030 participants were randomly assigned to the recommendation to wear masks, and 2994 were assigned to control; 4862 completed the study. Infection with SARS-CoV-2 occurred in 42 participants recommended masks (1.8%) and 53 control participants (2.1%). The between-group difference was −0.3 percentage point (95% CI, −1.2 to 0.4 percentage point; P = 0.38) (odds ratio, 0.82 [CI, 0.54 to 1.23]; P = 0.33). Multiple imputation accounting for loss to follow-up yielded similar results. Although the difference observed was not statistically significant, the 95% CIs are compatible with a 46% reduction to a 23% increase in infection.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;And the synopsis conclusion:&lt;/p&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;The recommendation to wear surgical masks to supplement other public health measures did not reduce the SARS-CoV-2 infection rate among wearers by more than 50% in a community with modest infection rates, some degree of social distancing, and uncommon general mask use. The data were compatible with lesser degrees of self-protection.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;I won’t focus on the design of the study, except to make the obvious point: the target of this study is whether the &lt;strong&gt;recommendation to wear and provision of masks&lt;/strong&gt; reduces rates of SARS-CoV-2 infection, &lt;em&gt;not&lt;/em&gt; whether &lt;strong&gt;wearing masks&lt;/strong&gt; reduces rates SARS-CoV-2 infection. Those are two very different questions.&lt;/p&gt;
+&lt;p&gt;With that caveat out of the way, let’s look at some of the inferential statistics resulting from this study and how they might be better-reported using &lt;a href="https://www.mn.uio.no/math/english/research/projects/focustat/the-focustat-blog!/confidence-dummies.html"&gt;confidence functions&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;We begin with the difference between the reported rates of SARS-CoV-2 infection in the control (&lt;img src="https://latex.codecogs.com/png.latex?p_%7BC%7D"&gt;) and treatment (&lt;img src="https://latex.codecogs.com/png.latex?p_%7BT%7D"&gt;) groups: &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta%20=%20p_%7BC%7D%20-%20p_%7BT%7D"&gt;. The sample estimates of these rates are the obvious things: the proportion of individuals in the study who develop symptoms of COVID-19,&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb1-1"&gt;&lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# p[1] = rate of SARS-CoV-2 in control arm&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb1-2"&gt;&lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# p[2] = rate of SARS-CoV-2 in intervention arm&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb1-3"&gt;&lt;/span&gt;
+&lt;span id="cb1-4"&gt;x &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;53&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;42&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb1-5"&gt;n &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2470&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2392&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb1-6"&gt;&lt;/span&gt;
+&lt;span id="cb1-7"&gt;(p&lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt;x&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;n)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.02145749 0.01755853&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;And the sample estimate for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt; is also the obvious estimate:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb3-1"&gt;p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;] &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;]&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.003898961&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;The authors report a two-sided &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for the null hypothesis of no difference in rates between the two arms of the study, i.e.&amp;nbsp;hte &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for the test &lt;img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7D%20H_%7B0%7D%20&amp;amp;:%20p_%7BC%7D%20-%20p_%7BT%7D%20=%20%5Cdelta_%7B0%7D%20=%200%20%5C%5C%20H_%7B1%7D%20&amp;amp;:%20p_%7BC%7D%20-%20p_%7BT%7D%20%5Cneq%20%5Cdelta_%7B0%7D%20=%200%20%5Cend%7Baligned%7D."&gt;&lt;/p&gt;
+&lt;p&gt;Let’s construct confidence functions for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt;, rather than just compute the particular &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for the particular null value.&lt;/p&gt;
+&lt;p&gt;We load in the &lt;code&gt;clp&lt;/code&gt; package (which you can find a beta version of &lt;a href="https://github.com/ddarmon/clp"&gt;here&lt;/a&gt;):&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb5-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;library&lt;/span&gt;(clp)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;We then use the &lt;code&gt;prop.conf()&lt;/code&gt; function form confidence functions for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt;:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb6-1"&gt;conf.diff.props &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; clp&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;prop.conf&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;x =&lt;/span&gt; x, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;n =&lt;/span&gt; n, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;plot =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;For example, from the confidence quantile function &lt;code&gt;qconf()&lt;/code&gt;, we can recover the point estimate for the difference in risks as a percentage as the median of the confidence distribution:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb7-1"&gt;conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;100&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.3899442&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;which matches (up to some numerical fuzz) the direct point estimate:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb9-1"&gt;(p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;] &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;])&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;100&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.3898961&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;We can also recover the 95% confidence interval from &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt; by taking the 2.5th and 97.5th percentiles of the confidence distribution:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb11-1"&gt;conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.025&lt;/span&gt;, &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.975&lt;/span&gt;))&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;100&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] -0.3880645  1.2092257&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Finally, we get the two-sided &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for the null hypothesis that &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta%20=%200"&gt; using &lt;code&gt;pcurve()&lt;/code&gt;.&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb13-1"&gt;conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;pcurve&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.3261612&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Comparing to the study’s inferential statistics:&lt;/p&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;The between-group difference was −0.3 percentage point (95% CI, −1.2 to 0.4 percentage point; P = 0.38) (odds ratio, 0.82 [CI, 0.54 to 1.23]; P = 0.33).&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;we get more-or-less the same results, up to their choice of sign. I attribute the small differences between their values and mine to them using a Wald statistic, rather than a score statistic, to construct their intervals and compute their hypothesis tests. I used the (generally better behaved, especially for small risks) &lt;a href="https://www.researchgate.net/publication/233397715_Confidence_intervals_for_the_ratio_and_difference_of_two_binomial_proportions"&gt;score statistic&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;But why stop with a 95% confidence interval? We can show all possible confidence intervals for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt; via the confidence curve by calling &lt;code&gt;display.cconf()&lt;/code&gt;:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb15-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;display.cconf&lt;/span&gt;(conf.diff.props,&lt;/span&gt;
+&lt;span id="cb15-2"&gt;           &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlab =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'p[1] - p[2]'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Yes, &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta%20=%200"&gt; (no difference) is contained in the 95% confidence interval, so we would fail to reject &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta%20=%200"&gt; at a 5% significance level. But the weight of the evidence is for the mask-PSA intervention being &lt;strong&gt;more effective&lt;/strong&gt; than no-intervention. We can make this clearer by plotting the confidence density for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt;:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb16-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;display.dconf&lt;/span&gt;(conf.diff.props,&lt;/span&gt;
+&lt;span id="cb16-2"&gt;           &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlab =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'p[1] - p[2]'&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb16-3"&gt;&lt;/span&gt;
+&lt;span id="cb16-4"&gt;x.shade &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;seq&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.03&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;length.out =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;100&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb16-5"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;polygon&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;x =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;/span&gt;
+&lt;span id="cb16-6"&gt;              x.shade,&lt;/span&gt;
+&lt;span id="cb16-7"&gt;              &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rev&lt;/span&gt;(x.shade),&lt;/span&gt;
+&lt;span id="cb16-8"&gt;              &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;),&lt;/span&gt;
+&lt;span id="cb16-9"&gt;        &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;y =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;/span&gt;
+&lt;span id="cb16-10"&gt;              &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rep&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;length&lt;/span&gt;(x.shade)),&lt;/span&gt;
+&lt;span id="cb16-11"&gt;              conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dconf&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rev&lt;/span&gt;(x.shade)),&lt;/span&gt;
+&lt;span id="cb16-12"&gt;              &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;),&lt;/span&gt;
+&lt;span id="cb16-13"&gt;        &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;col =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rgb&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;alpha =&lt;/span&gt; &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;The green shaded area is the fiducial probability associated with &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta"&gt; being positive (positive impact of the mask-PSA), which we can compute using the complementary confidence distribution:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb17-1"&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;pconf&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.8369194&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;83.7% of the evidence is in favor of the mask-PSA having &lt;strong&gt;some&lt;/strong&gt; positive impact compared to no-PSA. This corresponds to the &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;- value for the left-sided test &lt;img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7D%20H_%7B0%7D%20&amp;amp;:%20%5Cdelta%20%5Cgeq%200%20%5C%5C%20H_%7B1%7D%20&amp;amp;:%20%5Cdelta%20%3C%200%20%5Cend%7Baligned%7D"&gt; We get the &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for the right-sided test &lt;img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7D%20H_%7B0%7D%20&amp;amp;:%20%5Cdelta%20%5Cleq%200%20%5C%5C%20H_%7B1%7D%20&amp;amp;:%20%5Cdelta%20%3E%200%20%5Cend%7Baligned%7D"&gt; by direct use of the confidence distribution:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb19-1"&gt;conf.diff.props&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;pconf&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.1630806&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;and thus have weaker evidence for the mask-PSA being &lt;strong&gt;less&lt;/strong&gt; effective than the no-PSA intervention.&lt;/p&gt;
+&lt;p&gt;The main takeaway from this study, of course, is that we just don’t know for sure whether the mask-PSA worked or not. The weight of evidence is in favor of the mask-PSA working, but we would need a new study, with more participants, to get a better idea. Though, since we can never step in the same river twice, other things are clearly different in Denmark now compared to April and May of 2020. This reminds us that there is no “&lt;strong&gt;the&lt;/strong&gt; effect of a mask-PSA,” as the effectiveness of that PSA will vary depending on all of the contingencies currently in play.&lt;/p&gt;
+&lt;p&gt;We can repeat the same analysis with the relative risk and odds ratio, other common parameters when assessing changes in risk. The relative risk (or risk ratio) is defined as &lt;img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7D%20%5Crho%20&amp;amp;=%20%5Cfrac%7B%5Ctext%7BRisk%20in%20Treatment%7D%7D%7B%5Ctext%7BRisk%20in%20Control%7D%7D%20%5C%5C%20&amp;amp;=%20%5Cfrac%7Bp_%7BT%7D%7D%7Bp_%7BC%7D%7D%20%20%20%5Cend%7Baligned%7D"&gt; and we can compute the confidence functions using &lt;code&gt;clp&lt;/code&gt;’s &lt;code&gt;riskratio.conf()&lt;/code&gt;.&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb21" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb21-1"&gt;conf.rel.risk &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; clp&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;riskratio.conf&lt;/span&gt;(x, n)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-13-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;and get out the median of the confidence distribution&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb22" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb22-1"&gt;conf.rel.risk&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.8182709&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;which matches the obvious point estimate of the relative risk from the sample:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb24" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb24-1"&gt;p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;]&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;]&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.8182937&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;We compute a 95% confidence distribution for &lt;img src="https://latex.codecogs.com/png.latex?%5Crho"&gt; using the confidence quantile:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb26" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb26-1"&gt;conf.rel.risk&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.025&lt;/span&gt;, &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.975&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.5493596 1.2186575&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;So the data are consistent with anywhere from a 45% reduction in risk for the treatment group to a 22% increase in risk for the treatment group. This matches the portion of their results synopsis:&lt;/p&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;Although the difference observed was not statistically significant, the 95% CIs are compatible with a 46% reduction to a 23% increase in infection.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Though, again, they’re presumably using a Wald statistic rather than a score statistic to compute their confidence interval.&lt;/p&gt;
+&lt;p&gt;The &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for a two-sided test of &lt;img src="https://latex.codecogs.com/png.latex?%5Crho%20=%201"&gt; (if we must have it), is&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb28" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb28-1"&gt;conf.rel.risk&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;pcurve&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.3261612&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;where we use &lt;img src="https://latex.codecogs.com/png.latex?%5Crho%20=%201"&gt; since a risk ratio of 1 indicates no difference in risk between the two groups. This exactly matches the &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;-value for &lt;img src="https://latex.codecogs.com/png.latex?%5Cdelta%20=%200"&gt;.&lt;/p&gt;
+&lt;p&gt;Finally, all the same analyses, but using the odds ratio &lt;img src="https://latex.codecogs.com/png.latex?%5Cbegin%7Baligned%7D%20%5Comega%20&amp;amp;=%20%5Cfrac%7B%5Ctext%7BOdds(Infection;%20Treatment)%7D%7D%7B%5Ctext%7BOdds(Infection;%20Control)%7D%7D%20%5C%5C%20&amp;amp;=%20%5Cfrac%7Bp_%7BT%7D/(1%20-%20p_%7BT%7D)%7D%7Bp_%7BC%7D/(1-p_%7BC%7D)%7D%20%20%20%5Cend%7Baligned%7D"&gt; I’ll leave out the color commentary this time:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb30" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb30-1"&gt;conf.odds.ratio &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; clp&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;oddsratio.conf&lt;/span&gt;(x, n)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/confidence-covid-mask-protection/index_files/figure-html/unnamed-chunk-18-2.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb31" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb31-1"&gt;conf.odds.ratio&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.8150468&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb33" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb33-1"&gt;odds.control   &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;]&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;])&lt;/span&gt;
+&lt;span id="cb33-2"&gt;odds.treatment &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;]&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;p[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;])&lt;/span&gt;
+&lt;span id="cb33-3"&gt;&lt;/span&gt;
+&lt;span id="cb33-4"&gt;odds.treatment&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;odds.control&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.8150462&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb35" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb35-1"&gt;conf.odds.ratio&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;qconf&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.025&lt;/span&gt;, &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.975&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.541522 1.226716&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb37" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb37-1"&gt;conf.odds.ratio&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;pcurve&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.3269062&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+
+
+
+ </description>
+  <category>statistics</category>
+  <category>confidence functions</category>
+  <guid isPermaLink="false">https://shiny.thirdorderscientist.org/blog/posts/2020-12-04-confidence-covid-mask-protection/</guid>
+  <pubDate>Fri, 04 Dec 2020 05:00:00 GMT</pubDate>
+</item>
+</channel>
 </rss>

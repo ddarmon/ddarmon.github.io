@@ -1,27 +1,1136 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>reminders on Practically Insignificant</title>
-    <link>/tags/reminders/</link>
-    <description>Recent content in reminders on Practically Insignificant</description>
-    <generator>Hugo -- gohugo.io</generator>
-    <language>en-us</language>
-    <lastBuildDate>Mon, 13 Sep 2021 00:00:00 +0000</lastBuildDate>
-    <atom:link href="/tags/reminders/index.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>Inference via Stan for the Mean and Variance of a Gaussian (&#34;Normal&#34;) Population with Weakly Informative and Fiducial Priors</title>
-      <link>/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</link>
-      <pubDate>Mon, 13 Sep 2021 00:00:00 +0000</pubDate>
-      <guid>/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</guid>
-      <description>Preamble Attenion Conservation Notice: I implement the now-standard Bayesian procedure for estimating a Gaussian mean and variance with weakly informative priors using Stan and make some connections to confidence distributions and fiducial inference. But without any of the details for this to make sense for a newcomer. For the former material, you are better served by page 73 of A First Course in Bayesian Statistical Methods by Peter Hoff or page 67 of Bayesian Data Analysis.</description>
-    </item>
-    <item>
-      <title>Bounded Bayes: Markov Chain Monte Carlo (MCMC) for Posteriors of Bounded Parameters</title>
-      <link>/post/bounded-bayes/</link>
-      <pubDate>Thu, 17 Dec 2020 00:00:00 +0000</pubDate>
-      <guid>/post/bounded-bayes/</guid>
-      <description>This is largely a note to my past-self on how to easily use Markov Chain Monte Carlo (MCMC) methods for Bayesian inference when the parameter you are interested in has bounded support. The most basic MCMC methods involve using additive noise to get new draws, which can cause problems if that kicks you out of the parameter space.
-Suggestions abound to use the transformation trick on a bounded parameter \(\theta\), and then make draws of the transformed parameter.</description>
-    </item>
-  </channel>
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ns0="http://www.w3.org/2005/Atom" version="2.0">
+<channel>
+<title>Practically Insignificant</title>
+<link>https://ddarmon.github.io/</link>
+<ns0:link href="https://ddarmon.github.io/tags/reminders/index.xml" rel="self" type="application/rss+xml" />
+<description>Musings at the End of the Anthropocene</description>
+<generator>quarto-1.11.9</generator>
+<lastBuildDate>Sat, 02 Dec 2023 05:00:00 GMT</lastBuildDate>
+<item>
+  <title>Inference via Stan for the Mean and Variance of a Gaussian (“Normal”) Population with Weakly Informative and Fiducial Priors</title>
+  <dc:creator>David Darmon</dc:creator>
+  <link>https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</link>
+  <description> 
+
+
+
+
+&lt;!--
+
+Time spent:
+
+130921, 95 min
+
+--&gt;
+&lt;section id="preamble" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="preamble"&gt;Preamble&lt;/h2&gt;
+&lt;blockquote class="blockquote"&gt;
+&lt;p&gt;&lt;em&gt;Attenion Conservation Notice:&lt;/em&gt; I implement the now-standard Bayesian procedure for estimating a Gaussian mean and variance with weakly informative priors using Stan and make some connections to confidence distributions and fiducial inference. But without any of the details for this to make sense for a newcomer. For the former material, you are better served by page 73 of &lt;a href="https://pdhoff.github.io/book/"&gt;&lt;em&gt;A First Course in Bayesian Statistical Methods&lt;/em&gt;&lt;/a&gt; by Peter Hoff or page 67 of &lt;a href="http://www.stat.columbia.edu/~gelman/book/"&gt;&lt;em&gt;Bayesian Data Analysis&lt;/em&gt;&lt;/a&gt;. For the latter material, by &lt;a href="https://www.cambridge.org/core/books/confidence-likelihood-probability/"&gt;&lt;em&gt;Confidence, Likelihood, Probability&lt;/em&gt;&lt;/a&gt; by Tore Schweder and Nils Lid Hjort.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Consider simultaneously estimating the population mean and population variance of a Gaussian (“Normal”) population &lt;img src="https://latex.codecogs.com/png.latex?N(%5Cmu,%20%5Csigma%5E%7B2%7D)"&gt; where both the mean and variance are unknown. This is the textbook case of statistical inference, which in the Frequentist case is solved by using the sample mean and sample variance of a random sample &lt;img src="https://latex.codecogs.com/png.latex?X_%7B1%7D,%20X_%7B2%7D,%20%5Cldots,%20X_%7Bn%7D"&gt;.&lt;/p&gt;
+&lt;p&gt;But let’s solve it using a Bayesian procedure with a weakly informative prior for the population mean and population variance. We’ll focus on the precision &lt;img src="https://latex.codecogs.com/png.latex?1%20/%20%5Csigma%5E%7B2%7D"&gt; rather than the variance &lt;img src="https://latex.codecogs.com/png.latex?%5Csigma%5E%7B2%7D"&gt; since the precision’s conjugate prior is a Gamma distribution, and it allows us to demonstrate some features of Stan. We will assume the prior factors as &lt;img src="https://latex.codecogs.com/png.latex?p(%5Cmu,%201/%5Csigma%5E%7B2%7D)%20=%20p(1%20/%20%5Csigma%5E%7B2%7D)%20p(%5Cmu%20%5Cmid%201/%5Csigma%5E%7B2%7D)"&gt;, and take the following marginal and conditional distributions&lt;sup&gt;1&lt;/sup&gt;: &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%20%20%0A%20%20%20%201/%5Csigma%5E%7B2%7D%20&amp;amp;%5Csim%20%5Ctext%7BGamma%7D(%5Cnu_%7B0%7D/2,%20%5Csigma_%7B0%7D%5E%7B2%7D%20%5Cnu_%7B0%7D/2)%20%5C%5C%0A%20%20%20%20%5Cmu%20%5Cmid%20%5Csigma%5E%7B2%7D%20&amp;amp;%20%5Csim%20N(%5Cmu_%7B0%7D,%20%5Csigma%5E%7B2%7D/%20%5Ckappa_%7B0%7D).%0A%5Cend%7Baligned%7D%0A"&gt; That is, the precision follows a Gamma distribution parametrized by &lt;img src="https://latex.codecogs.com/png.latex?%5Cnu_%7B0%7D"&gt; – which can be thought of as the sample size for the prior estimate of the variance &lt;img src="https://latex.codecogs.com/png.latex?%5Csigma_%7B0%7D%5E%7B2%7D"&gt; – and the conditional distribution of the mean follows a Gaussian distribution parametrized by &lt;img src="https://latex.codecogs.com/png.latex?%5Ckappa_%7B0%7D"&gt; – which can be thought of as the sample size for the prior estimate &lt;img src="https://latex.codecogs.com/png.latex?%5Cmu_%7B0%7D"&gt; of the mean.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="stan-implementation" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="stan-implementation"&gt;Stan Implementation&lt;/h2&gt;
+&lt;p&gt;One can write down the posterior distribution &lt;img src="https://latex.codecogs.com/png.latex?p(%5Cmu,%201%20/%20%5Csigma%5E%7B2%7D%20%5Cmid%20x_%7B1%7D%5E%7Bn%7D)"&gt; given a sample &lt;img src="https://latex.codecogs.com/png.latex?x_%7B1%7D%5E%7Bn%7D"&gt; from a Gaussian population, but let’s be lazy and use &lt;a href="https://mc-stan.org"&gt;Stan&lt;/a&gt; to do all of the heavy lifting, and then check our answer using the theoretical result.&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;data {
+  int N; // the sample size
+  vector[N] x; // the data
+  real mu0; // mean for prior on mu
+  real kappa0; // sample size for prior on mu
+  real sigma0; // prior value for sigma
+  real nu0; // sample size for prior on sigma^2
+}
+
+parameters {
+  real mu; // the mean
+  real&amp;lt;lower=0&amp;gt; prec; // the precision, 1 / variance
+}
+
+transformed parameters{
+  real&amp;lt;lower=0&amp;gt; sigma;
+  
+  sigma = 1/sqrt(prec);
+}
+
+model {
+  prec ~ gamma(nu0/2, nu0/2*square(sigma0)); // prior for the precision
+  mu ~ normal(mu0, sigma/sqrt(kappa0)); // conditional prior for the mean
+  
+  x ~ normal(mu, sigma); // likelihood for the data
+}&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;As with any Stan model, we set up the data in the first block, the parameters in the second, and the model in the final block. We include a transformation of the precision back to the standard deviation for ease later. We could have also done this all in terms of the variance by using the inverse-Gamma distribution, but this way we get to practice making the transformation.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="mcmc-goes-brr" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="mcmc-goes-brr"&gt;MCMC Goes Brr&lt;/h2&gt;
+&lt;p&gt;We run the model with &lt;a href="https://mc-stan.org/cmdstanr/"&gt;&lt;code&gt;cmdstanr&lt;/code&gt;&lt;/a&gt;.&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb2-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;library&lt;/span&gt;(cmdstanr)&lt;/span&gt;
+&lt;span id="cb2-2"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;options&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;mc.cores =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;4&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb3-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;set.seed&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;314&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb3-2"&gt;&lt;/span&gt;
+&lt;span id="cb3-3"&gt;N &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;3&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-4"&gt;&lt;/span&gt;
+&lt;span id="cb3-5"&gt;x &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rnorm&lt;/span&gt;(N, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;mean =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;sd =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb3-6"&gt;&lt;/span&gt;
+&lt;span id="cb3-7"&gt;mu0  &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt; &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# prior mean for mu&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-8"&gt;kappa0 &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt; &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# prior sample size for mu&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-9"&gt;&lt;/span&gt;
+&lt;span id="cb3-10"&gt;sigma0 &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt; &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# prior mean for sigma&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-11"&gt;nu0 &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt; &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# prior sample size for sigma&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-12"&gt;&lt;/span&gt;
+&lt;span id="cb3-13"&gt;data.for.stan &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;list&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;N =&lt;/span&gt; N, &lt;/span&gt;
+&lt;span id="cb3-14"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;x =&lt;/span&gt; x,&lt;/span&gt;
+&lt;span id="cb3-15"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;mu0 =&lt;/span&gt; mu0,&lt;/span&gt;
+&lt;span id="cb3-16"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;kappa0 =&lt;/span&gt; kappa0, &lt;/span&gt;
+&lt;span id="cb3-17"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;sigma0 =&lt;/span&gt; sigma0,&lt;/span&gt;
+&lt;span id="cb3-18"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;nu0 =&lt;/span&gt; nu0&lt;/span&gt;
+&lt;span id="cb3-19"&gt;                      )&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb4-1"&gt;mod &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; cmdstanr&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;cmdstan_model&lt;/span&gt;(&lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'gaussian-model-with-conditional-prior.stan'&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb4-2"&gt;&lt;/span&gt;
+&lt;span id="cb4-3"&gt;num.samples &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;50000&lt;/span&gt; &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# Number of HMC samples to draw per-core, so total samples is 4*50000&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb4-4"&gt;&lt;/span&gt;
+&lt;span id="cb4-5"&gt;fit &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; mod&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sample&lt;/span&gt;(data.for.stan, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;chains =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;4&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;iter_sampling =&lt;/span&gt; num.samples,&lt;/span&gt;
+&lt;span id="cb4-6"&gt;                  &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;refresh =&lt;/span&gt; num.samples&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;Running MCMC with 4 parallel chains...
+
+Chain 1 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 1 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 2 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 2 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 3 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 3 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 4 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 4 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 1 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 2 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 3 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 4 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 1 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 2 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 3 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 4 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 1 finished in 0.3 seconds.
+Chain 2 finished in 0.3 seconds.
+Chain 3 finished in 0.3 seconds.
+Chain 4 finished in 0.3 seconds.
+
+All 4 chains finished successfully.
+Mean chain execution time: 0.3 seconds.
+Total execution time: 0.4 seconds.&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb6-1"&gt;sim &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; fit&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;draws&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;format =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'df'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section id="posterior-parameters" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="posterior-parameters"&gt;Posterior Parameters&lt;/h2&gt;
+&lt;p&gt;Because the prior we chose is conjugate to the Gaussian model, the posterior distributions for the mean and precision are also Normal and Gamma, namely, &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%20%20%0A%20%20%201%20/%20%5Csigma%5E%7B2%7D%20%5Cmid%20X_%7B1%7D%5E%7Bn%7D%20&amp;amp;%5Csim%20%5Cmathrm%7BGamma%7D(%5Cnu_%7Bn%7D/2,%20%5Csigma_%7Bn%7D%5E%7B2%7D%20%5Cnu_%7Bn%7D/2)%5C%5C%0A%20%20%20%20%5Cmu%20%5Cmid%20X_%7B1%7D%5E%7Bn%7D,%201/%5Csigma%5E%7B2%7D%20&amp;amp;%5Csim%20%20N(%5Cmu_%7Bn%7D,%20%5Csigma%5E%7B2%7D%20/%20%5Ckappa_%7Bn%7D)%0A%5Cend%7Baligned%7D%0A"&gt; where the updated parameters are given by &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%20%20%0A%20%20%20%20%5Cmu_%7Bn%7D%20&amp;amp;=%20%5Cfrac%7B%5Ckappa_%7B0%7D%20%5Cmu_%7B0%7D%20+%20n%20%5Cbar%7Bx%7D%7D%7B%5Ckappa_%7B0%7D%20+%20n%7D%20%5C%5C%0A%20%20%20%20%5Ckappa_%7Bn%7D%20&amp;amp;=%20%5Ckappa_%7B0%7D%20+%20n%20%5C%5C%0A%20%20%20%20%5Csigma_%7Bn%7D%5E%7B2%7D%20&amp;amp;=%20%5Cfrac%7B%5Cnu_%7B0%7D%20%5Csigma_%7B0%7D%5E%7B2%7D%20+%20(n%20-%201)s%5E%7B2%7D%20+%20%5Cfrac%7B%5Ckappa_%7B0%7Dn%7D%7B%5Ckappa_%7B0%7D%20+%20n%7D%20(%5Cbar%7Bx%7D%20-%20%5Cmu_%7B0%7D)%5E%7B2%7D%20%7D%7B%5Cnu_%7B0%7D%20+%20n%7D%20%5C%5C%0A%20%20%20%20%5Cnu_%7Bn%7D%20&amp;amp;=%20%5Cnu_%7B0%7D%20+%20n%0A%5Cend%7Baligned%7D%0A"&gt; Computing these:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb7-1"&gt;kappaN &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; kappa0 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N&lt;/span&gt;
+&lt;span id="cb7-2"&gt;&lt;/span&gt;
+&lt;span id="cb7-3"&gt;nuN &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; nu0 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N&lt;/span&gt;
+&lt;span id="cb7-4"&gt;&lt;/span&gt;
+&lt;span id="cb7-5"&gt;muN &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; kappa0&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;mu0&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(kappa0 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N)  &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;mean&lt;/span&gt;(x)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(kappa0 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N)&lt;/span&gt;
+&lt;span id="cb7-6"&gt;&lt;/span&gt;
+&lt;span id="cb7-7"&gt;sigmaN2 &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; (nu0&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;sigma0&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;^&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt; &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; (N &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;var&lt;/span&gt;(x) &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; kappa0&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;N &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt; (kappa0 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; N) &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt; (&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;mean&lt;/span&gt;(x) &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; mu0)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;^&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;nuN&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;section id="comparison-of-simulated-posterior-distributions-to-exact-posterior-distributions" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="comparison-of-simulated-posterior-distributions-to-exact-posterior-distributions"&gt;Comparison of Simulated Posterior Distributions to Exact Posterior Distributions&lt;/h2&gt;
+&lt;p&gt;Comparing the exact posterior mean to the MCMC posterior mean,&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb8-1"&gt;muN&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] -0.3484249&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb10-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;mean&lt;/span&gt;(sim&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;mu)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] -0.3454478&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;we get pretty good agreement, as expected.&lt;/p&gt;
+&lt;p&gt;Because we know that the posterior distribution of the precision follows a Gamma distribution, we can fit the Gamma distribution via MLE to the posterior draws from MCMC and check that that parameters match:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb12-1"&gt;gamma.fit &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; MASS&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;fitdistr&lt;/span&gt;(sim&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;prec, &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'gamma'&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb12-2"&gt;&lt;/span&gt;
+&lt;span id="cb12-3"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;hist&lt;/span&gt;(sim&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;prec, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;breaks =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'FD'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;freq =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb12-4"&gt;&lt;/span&gt;
+&lt;span id="cb12-5"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;curve&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dgamma&lt;/span&gt;(x, gamma.fit&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;estimate[&lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'shape'&lt;/span&gt;], gamma.fit&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;estimate[&lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'rate'&lt;/span&gt;]), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;col =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'cyan'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;add =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;TRUE&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;The fit is clearly very good, and the MLEs match the shape and rate:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb13-1"&gt;gamma.fit&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;      shape         rate    
+  2.004586836   1.706213106 
+ (0.005887849) (0.005689992)&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb15-1"&gt;nuN&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 2&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb17-1"&gt;nuN&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;sigmaN2&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 1.698458&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;The marginal, rather than conditional, posterior distribution of the mean follows a &lt;a href="https://en.wikipedia.org/wiki/Student%27s_t-distribution#Generalized_Student's_t-distribution"&gt;generalized &lt;img src="https://latex.codecogs.com/png.latex?t"&gt;-distribution&lt;/a&gt; such that &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B%5Cmu%20-%20%5Cmu_%7Bn%7D%7D%7B%5Csigma_%7Bn%7D/%5Csqrt%7B%5Ckappa_%7Bn%7D%7D%7D%20%5Csim%20t(%5Cnu_%7Bn%7D)%0A"&gt;&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb19-1"&gt;tstat.bayesian &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; (sim&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;mu &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; muN)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sqrt&lt;/span&gt;(sigmaN2 &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt; kappaN)&lt;/span&gt;
+&lt;span id="cb19-2"&gt;&lt;/span&gt;
+&lt;span id="cb19-3"&gt;t.fit.bayesian &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; MASS&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;fitdistr&lt;/span&gt;(tstat.bayesian, &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'t'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb20" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb20-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;hist&lt;/span&gt;(tstat.bayesian, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;breaks =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'FD'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;freq =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb20-2"&gt;&lt;/span&gt;
+&lt;span id="cb20-3"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;curve&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dt&lt;/span&gt;(x, t.fit.bayesian&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;estimate[&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;3&lt;/span&gt;]), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;add =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;TRUE&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;col =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'cyan'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;n =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2001&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb21" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb21-1"&gt;t.fit.bayesian&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;        m             s            df     
+  0.001802747   0.998299589   3.961682656 
+ (0.002644730) (0.002783186) (0.036265096)&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb23" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb23-1"&gt;nuN&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 4&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Alternatively, fitting the posterior distribution for &lt;img src="https://latex.codecogs.com/png.latex?%5Cmu"&gt; directly&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb25" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb25-1"&gt;t.fit &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; MASS&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;fitdistr&lt;/span&gt;(sim&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;mu, &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'t'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb26" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb26-1"&gt;t.fit&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;        m              s              df     
+  -0.347593838    0.459983822    3.961663126 
+ ( 0.001218607) ( 0.001282387) ( 0.036264667)&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb28" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb28-1"&gt;muN&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] -0.3484249&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb30" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb30-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sqrt&lt;/span&gt;(sigmaN2&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;kappaN)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.4607681&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb32" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb32-1"&gt;nuN&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 4&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;we see that we recover the correct parameters from the MCMC samples.&lt;/p&gt;
+&lt;/section&gt;
+&lt;section id="fiducial-distribution" class="level2"&gt;
+&lt;h2 class="anchored" data-anchor-id="fiducial-distribution"&gt;Fiducial Distribution&lt;/h2&gt;
+&lt;p&gt;Ronald Fisher determined that the &lt;a href="https://en.wikipedia.org/wiki/Fiducial_inference"&gt;fiducial distribution&lt;/a&gt; for &lt;img src="https://latex.codecogs.com/png.latex?%5Cmu"&gt; in the Gaussian model with unknown mean and variance &lt;strong&gt;also&lt;/strong&gt; follows a generalized &lt;img src="https://latex.codecogs.com/png.latex?t"&gt;-distribution.&lt;/p&gt;
+&lt;p&gt;One might hope that we could mimic the fiducial distribution in Stan by taking an approximately noninformative prior on &lt;img src="https://latex.codecogs.com/png.latex?%5Cmu"&gt; and &lt;img src="https://latex.codecogs.com/png.latex?1%20/%20%5Csigma%5E%7B2%7D"&gt; by setting &lt;img src="https://latex.codecogs.com/png.latex?%5Ckappa_%7Bn%7D"&gt; and &lt;img src="https://latex.codecogs.com/png.latex?%5Cnu_%7Bn%7D"&gt; (the “sample sizes” for the priors) to small positive values. This, however, does not work, and the “appropriate,” in the sense that it recovers the fiducial distribution, approach is to take &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%20%20%0A%20%20%20%20p(%5Cmu)%20&amp;amp;=%201%20%5C%5C%0A%20%20%20%20p(%5Csigma%5E%7B2%7D)%20&amp;amp;=%201/%5Csigma%5E%7B2%7D.%0A%5Cend%7Baligned%7D%0A"&gt;&lt;/p&gt;
+&lt;p&gt;This gives us the following model in Stan:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;data {
+  int N; // sample size
+  vector[N] x; // data
+}
+
+parameters {
+  real mu;
+  real&amp;lt;lower=0&amp;gt; sigma2;
+}
+
+model {
+  // No prior needed for mu since log(1) = 0
+  target += -log(sigma2); // log(1 / sigma^2) = - log(sigma^2)
+  
+  x ~ normal(mu, sqrt(sigma2));
+}&lt;/code&gt;&lt;/pre&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb35" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb35-1"&gt;data.for.stan &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;list&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;N =&lt;/span&gt; N, &lt;/span&gt;
+&lt;span id="cb35-2"&gt;                      &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;x =&lt;/span&gt; x)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb36" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb36-1"&gt;mod.fiducial &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; cmdstanr&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;cmdstan_model&lt;/span&gt;(&lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'gaussian-model-with-fiducial-prior.stan'&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb36-2"&gt;&lt;/span&gt;
+&lt;span id="cb36-3"&gt;fit.fiducial &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; mod.fiducial&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sample&lt;/span&gt;(data.for.stan, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;chains =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;4&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;iter_sampling =&lt;/span&gt; num.samples,&lt;/span&gt;
+&lt;span id="cb36-4"&gt;                  &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;refresh =&lt;/span&gt; num.samples&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;Running MCMC with 4 parallel chains...
+
+Chain 1 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 1 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 2 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 2 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 3 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 3 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 4 Iteration:     1 / 51000 [  0%]  (Warmup) 
+Chain 4 Iteration:  1001 / 51000 [  1%]  (Sampling) 
+Chain 1 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 2 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 3 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 4 Iteration: 26000 / 51000 [ 50%]  (Sampling) 
+Chain 1 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 2 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 3 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 4 Iteration: 51000 / 51000 [100%]  (Sampling) 
+Chain 1 finished in 0.3 seconds.
+Chain 2 finished in 0.4 seconds.
+Chain 3 finished in 0.4 seconds.
+Chain 4 finished in 0.3 seconds.
+
+All 4 chains finished successfully.
+Mean chain execution time: 0.4 seconds.
+Total execution time: 0.5 seconds.&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb38" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb38-1"&gt;sim.fiducial &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; fit.fiducial&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;draws&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;format =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'df'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb39" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb39-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;library&lt;/span&gt;(clp)&lt;/span&gt;
+&lt;span id="cb39-2"&gt;&lt;/span&gt;
+&lt;span id="cb39-3"&gt;fd.mu &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; clp&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;t_test.conf&lt;/span&gt;(x, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;plot =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb40" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb40-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;hist&lt;/span&gt;(sim.fiducial&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;mu, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;breaks =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'FD'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;freq =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlim =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;10&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;10&lt;/span&gt;))&lt;/span&gt;
+&lt;span id="cb40-2"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;curve&lt;/span&gt;(fd.mu&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dconf&lt;/span&gt;(x), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;add =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;TRUE&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;col =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'cyan'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;n =&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2001&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/index_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Alternatively, check that &lt;img src="https://latex.codecogs.com/png.latex?%5Cmu"&gt; follows a generalized &lt;img src="https://latex.codecogs.com/png.latex?t"&gt;-distribution such that &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B%5Cmu%20-%20%5Cbar%7Bx%7D%7D%7Bs/%5Csqrt%7Bn%7D%7D%20%5Csim%20t(n%20-%201).%0A"&gt;&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb41" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb41-1"&gt;t.fit.fiducial &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; MASS&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;::&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;fitdistr&lt;/span&gt;(sim.fiducial&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;$&lt;/span&gt;mu, &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'t'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb42" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb42-1"&gt;t.fit.fiducial&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;        m              s              df     
+  -0.465358304    0.612866785    2.026706633 
+ ( 0.001765670) ( 0.001920581) ( 0.011639509)&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb44" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb44-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;mean&lt;/span&gt;(x)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] -0.4645666&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb46" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb46-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sd&lt;/span&gt;(x)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;sqrt&lt;/span&gt;(N)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 0.6103344&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb48" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb48-1"&gt;N &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt; &lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output cell-output-stdout"&gt;
+&lt;pre&gt;&lt;code&gt;[1] 2&lt;/code&gt;&lt;/pre&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Again, we see that the posterior distribution matches the generalized &lt;img src="https://latex.codecogs.com/png.latex?t"&gt;.&lt;/p&gt;
+
+
+&lt;/section&gt;
+
+
+&lt;div id="quarto-appendix" class="default"&gt;&lt;section id="footnotes" class="footnotes footnotes-end-of-document"&gt;&lt;h2 class="anchored quarto-appendix-heading"&gt;Footnotes&lt;/h2&gt;
+
+&lt;ol&gt;
+&lt;li id="fn1"&gt;&lt;p&gt;The fact that we should specify the prior mean &lt;strong&gt;conditional&lt;/strong&gt; on the prior precision is an important point, the overlooking of which lead me to a good 3+ hours of scratching my head as to why my Stan implementation wasn’t working. The lesson: even with one of the simplest possible statistical models, it pays to be careful.↩︎&lt;/p&gt;&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/section&gt;&lt;/div&gt; </description>
+  <category>statistics</category>
+  <category>Bayesian statistics</category>
+  <category>fiducial inference</category>
+  <guid isPermaLink="false">https://shiny.thirdorderscientist.org/blog/posts/2021-09-13-weakly-informative-and-fiducial-priors-for-gaussian-mean-and-variance/</guid>
+  <pubDate>Mon, 13 Sep 2021 04:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Bounded Bayes: Markov Chain Monte Carlo (MCMC) for Posteriors of Bounded Parameters</title>
+  <dc:creator>David Darmon</dc:creator>
+  <link>https://ddarmon.github.io/post/bounded-bayes/</link>
+  <description> 
+
+
+
+
+&lt;!--
+
+Time spent:
+
+161220, 10 min
+171220, 40 min
+
+--&gt;
+&lt;p&gt;This is largely a note to my past-self on how to easily use Markov Chain Monte Carlo (MCMC) methods for Bayesian inference when the parameter you are interested in has bounded support. The most basic MCMC methods involve using additive noise to get new draws, which can cause problems if that kicks you out of the parameter space.&lt;/p&gt;
+&lt;p&gt;Suggestions abound to use the transformation trick on a bounded parameter &lt;img src="https://latex.codecogs.com/png.latex?%5Ctheta"&gt;, and then make draws of the transformed parameter. But I could not easily find a worked example. So here’s that worked example.&lt;/p&gt;
+&lt;p&gt;Suppose we want to simulate from the posterior distribution of a parameter &lt;img src="https://latex.codecogs.com/png.latex?%5Ctheta"&gt; with a bounded parameter space. Select an invertible function &lt;img src="https://latex.codecogs.com/png.latex?g"&gt; that maps the bounded parameter space to the real line, i.e. &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi%20=%20g(%5Ctheta)%20%5Ctext%7B%20where%20%7D%20g%20:%20%5CTheta%20%5Cto%20%5Cmathbb%7BR%7D."&gt; Then simulate from the posterior density &lt;img src="https://latex.codecogs.com/png.latex?f_%7B%5CPsi%20%5Cmid%20%5Cmathbf%7BX%7D%7D(%5Cpsi%20%5Cmid%20%5Cmathbf%7Bx%7D)"&gt; in terms of the transformed parameter &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt;. By the transformation theorem, &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi%20%5Cmid%20%5Cmathbf%7BX%7D%20=%20%5Cmathbf%7Bx%7D%20%5Csim%20f_%7B%5CPsi%20%5Cmid%20%5Cmathbf%7BX%7D%7D(%5Cpsi%20%5Cmid%20%5Cmathbf%7Bx%7D)%20=%20%5Cfrac%7Bf_%7B%5CTheta%20%5Cmid%20%5Cmathbf%7BX%7D%7D(g%5E%7B-1%7D(%5Cpsi)%20%5Cmid%20%5Cmathbf%7Bx%7D)%7D%7B%7Cg'(g%5E%7B-1%7D(%5Cpsi))%7C%7D,"&gt; where the posterior &lt;img src="https://latex.codecogs.com/png.latex?f_%7B%5CTheta%20%5Cmid%20%5Cmathbf%7BX%7D%7D"&gt; is known, at least up to the likelihood and prior.&lt;/p&gt;
+&lt;p&gt;Let’s use this to simulate a success probability for a binomial proportion from the posterior density &lt;img src="https://latex.codecogs.com/png.latex?f_%7BP%20%5Cmid%20X%7D(p%20%5Cmid%20x)"&gt;. Here, because &lt;img src="https://latex.codecogs.com/png.latex?p%20%5Cin%20(0,%201)"&gt;, it’s natural to use the logit function to map from &lt;img src="https://latex.codecogs.com/png.latex?(0,%201)"&gt; to &lt;img src="https://latex.codecogs.com/png.latex?(-%5Cinfty,%20%5Cinfty)"&gt;: &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cpsi%20=%20%5Coperatorname%7Blogit%7D(p)%20=%20%5Clog%20%5Cfrac%7Bp%7D%7B1-p%7D%0A"&gt; The transformation theorem then gives the posterior in terms of &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt; as: &lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%0A%20%20f_%7B%5CPsi%20%5Cmid%20X%7D(%5Cpsi%20%5Cmid%20x)%20&amp;amp;=%20%5Cfrac%7Bf_%7BP%20%5Cmid%20X%7D(%5Coperatorname%7Blogit%7D%5E%7B-1%7D(%5Cpsi)%20%5Cmid%20x)%7D%7B%7C%5Coperatorname%7Blogit%7D'(%5Coperatorname%7Blogit%7D%5E%7B-1%7D(%5Cpsi))%7C%7D%20%20%5C%5C%0A%20%20&amp;amp;=%20f_%7BP%20%5Cmid%20X%7D(p%20%5Cmid%20x)%20%5Ctimes%20p(1-p)%0A%20%20%5Cend%7Baligned%7D%0A"&gt; where &lt;img src="https://latex.codecogs.com/png.latex?%0Ap%20=%20%5Coperatorname%7Blogit%7D%5E%7B-1%7D(%5Cpsi)%20=%20%5Cfrac%7Be%5E%7B%5Cpsi%7D%7D%7B1%20+%20e%5E%7B%5Cpsi%7D%7D.%0A"&gt; Sampling &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt; via a random walk and using the Metropolis-Hastings update rule now gives a chain in terms of &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi_%7B1%7D,%20%5Cpsi_%7B2%7D,%20%5Cldots,%20%5Cpsi_%7BB%7D"&gt;, which can be transformed via &lt;img src="https://latex.codecogs.com/png.latex?%5Coperatorname%7Blogit%7D%5E%7B-1%7D"&gt; into a chain in terms of &lt;img src="https://latex.codecogs.com/png.latex?p_%7B1%7D,%20p_%7B2%7D,%20%5Cldots,%20p_%7BB%7D"&gt;.&lt;/p&gt;
+&lt;p&gt;Let’s use the Jeffreys prior for &lt;img src="https://latex.codecogs.com/png.latex?P"&gt;: &lt;img src="https://latex.codecogs.com/png.latex?P%20%5Csim%20%5Coperatorname%7BBe%7D(1/2,%201/2)"&gt;. In this case, we can easily work out the posterior, but let’s use a &lt;a href="http://www.stats.org.uk/priors/noninformative/YangBerger1998.pdf"&gt;lookup table&lt;/a&gt; put together by Ruoyong Yang and Jim Berger. The posterior distribution of &lt;img src="https://latex.codecogs.com/png.latex?P"&gt; given we observe &lt;img src="https://latex.codecogs.com/png.latex?x"&gt; successes in &lt;img src="https://latex.codecogs.com/png.latex?n"&gt; trials is &lt;img src="https://latex.codecogs.com/png.latex?P%20%5Cmid%20X%20=%20x%20%5Csim%20%5Coperatorname%7BBe%7D(x%20+%201/2,%20n%20-%20x%20+%201/2)"&gt;.&lt;/p&gt;
+&lt;p&gt;We know the posterior in terms of &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi%20=%20%5Coperatorname%7Blogit%7D(p)"&gt; is &lt;img src="https://latex.codecogs.com/png.latex?f(%5Cpsi%20%5Cmid%20x)%20%5Cpropto%20f(x%20%5Cmid%20%5Cpsi)%20f(%5Cpsi)."&gt; Moreover, the posterior in terms of &lt;img src="https://latex.codecogs.com/png.latex?p"&gt; is&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Baligned%7D%20%20%0A%20%20%20%20f(p%20%5Cmid%20x)%20&amp;amp;%5Cpropto%20f(x%20%5Cmid%20p)%20f(p)%20%5C%5C%0A%20%20%20%20&amp;amp;=%20%5Ctexttt%7Bdbinom(x,%20n,%20p)*dbeta(p,%201/2,%201/2)%7D%0A%5Cend%7Baligned%7D%0A"&gt; And the posterior in terms of &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt; is just the posterior in terms of &lt;img src="https://latex.codecogs.com/png.latex?p"&gt;, modified by the multiplicative factor that takes care of the transformation from &lt;img src="https://latex.codecogs.com/png.latex?p"&gt; to &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt; &lt;img src="https://latex.codecogs.com/png.latex?%0Af(%5Cpsi%20%5Cmid%20x)%20%5Cpropto%20f(p%20%5Cmid%20x)%20p%20(1-p)%20%5Cbigg%5Crvert_%7Bp%20=%20%5Coperatorname%7Blogit%7D%5E%7B-1%7D(%5Cpsi)%7D%0A"&gt; This is the posterior distribution we will make draws from using Metropolis-Hastings, i.e.&amp;nbsp;given that we have &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi_%7B1%7D,%20%5Cpsi_%7B2%7D,%20%5Cldots,%20%5Cpsi_%7Bt-1%7D"&gt;, generate a new potential draw &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi_%7Bt%7D%20=%20%5Cpsi_%7Bt-1%7D%20+%20%5Cepsilon_%7Bt%7D"&gt; where &lt;img src="https://latex.codecogs.com/png.latex?%5Cepsilon_%7Bt%7D%20%5Csim%20N(0,%20%5Csigma%5E%7B2%7D)"&gt;, and compute &lt;img src="https://latex.codecogs.com/png.latex?%0AA%20=%20%5Cmin%20%5Cleft%5C%7B1,%20%5Cfrac%7Bf(%5Cpsi_%7Bt%7D%20%5Cmid%20x)%7D%7Bf(%5Cpsi_%7Bt-1%7D%20%5Cmid%20x)%7D%20%5Cright%5C%7D.%0A"&gt; We then accept &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi_%7Bt%7D"&gt; with probability &lt;img src="https://latex.codecogs.com/png.latex?A"&gt;, or otherwise repeat the previous draw, i.e.&amp;nbsp;&lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi_%7Bt%7D%20=%20%5Cpsi_%7Bt-1%7D"&gt;.&lt;/p&gt;
+&lt;p&gt;Let’s define some functions for the logit and inverse logit functions:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb1-1"&gt;logit &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;function&lt;/span&gt;(p) &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;log&lt;/span&gt;(p&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;p))&lt;/span&gt;
+&lt;span id="cb1-2"&gt;invlogit &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;function&lt;/span&gt;(psi) &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;exp&lt;/span&gt;(psi)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt; &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;exp&lt;/span&gt;(psi))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;And to compute the numerator of the posterior distribution of &lt;img src="https://latex.codecogs.com/png.latex?%5CPsi%20%5Cmid%20X%20=%20x"&gt;:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb2-1"&gt;posterior.numer &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;function&lt;/span&gt;(psi){&lt;/span&gt;
+&lt;span id="cb2-2"&gt;  p &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;=&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;invlogit&lt;/span&gt;(psi)&lt;/span&gt;
+&lt;span id="cb2-3"&gt;  &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dbinom&lt;/span&gt;(x, n, p)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dbeta&lt;/span&gt;(p, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;p&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;*&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt;p)&lt;/span&gt;
+&lt;span id="cb2-4"&gt;}&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Now we’re ready to simulate from the posterior distribution via Metropolis-Hastings:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb3-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;set.seed&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;) &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# For reproducibility&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-2"&gt;&lt;/span&gt;
+&lt;span id="cb3-3"&gt;n &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-4"&gt;x &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-5"&gt;&lt;/span&gt;
+&lt;span id="cb3-6"&gt;B &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;100000&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-7"&gt;&lt;/span&gt;
+&lt;span id="cb3-8"&gt;psis &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rep&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;length&lt;/span&gt;(B))&lt;/span&gt;
+&lt;span id="cb3-9"&gt;&lt;/span&gt;
+&lt;span id="cb3-10"&gt;&lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;for&lt;/span&gt; (b &lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;in&lt;/span&gt; &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;:&lt;/span&gt;B){&lt;/span&gt;
+&lt;span id="cb3-11"&gt;  candidate.psi &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; psis[b&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;-1&lt;/span&gt;] &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;rnorm&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb3-12"&gt;  &lt;/span&gt;
+&lt;span id="cb3-13"&gt;  A &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;min&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;posterior.numer&lt;/span&gt;(candidate.psi)&lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;/&lt;/span&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;posterior.numer&lt;/span&gt;(psis[b&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;-1&lt;/span&gt;])))&lt;/span&gt;
+&lt;span id="cb3-14"&gt;  &lt;/span&gt;
+&lt;span id="cb3-15"&gt;  &lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;if&lt;/span&gt; (&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;runif&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;) &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;=&lt;/span&gt; A){ &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# Accept candidate.psi with probability A&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-16"&gt;    psis[b] &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; candidate.psi&lt;/span&gt;
+&lt;span id="cb3-17"&gt;  }&lt;span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;"&gt;else&lt;/span&gt;{ &lt;span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;# Reject candidate.psi and repeat psis[b-1]&lt;/span&gt;&lt;/span&gt;
+&lt;span id="cb3-18"&gt;    psis[b] &lt;span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;"&gt;&amp;lt;-&lt;/span&gt; psis[b&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;-1&lt;/span&gt;]&lt;/span&gt;
+&lt;span id="cb3-19"&gt;  }&lt;/span&gt;
+&lt;span id="cb3-20"&gt;}&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;We can view the Markov chains for the posterior distributions in terms of either the &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt;s or the &lt;img src="https://latex.codecogs.com/png.latex?p"&gt;s:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb4-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;par&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;mfrow =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;))&lt;/span&gt;
+&lt;span id="cb4-2"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;plot&lt;/span&gt;(psis, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;type =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'l'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlim =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1000&lt;/span&gt;))&lt;/span&gt;
+&lt;span id="cb4-3"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;plot&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;invlogit&lt;/span&gt;(psis), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;type =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'l'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlim =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1000&lt;/span&gt;))&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/bounded-bayes/index_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;And the posterior distributions in terms of either the &lt;img src="https://latex.codecogs.com/png.latex?%5Cpsi"&gt;s or the &lt;img src="https://latex.codecogs.com/png.latex?p"&gt;s:&lt;/p&gt;
+&lt;div class="cell"&gt;
+&lt;div class="code-copy-outer-scaffold"&gt;&lt;div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"&gt;&lt;pre class="sourceCode r code-with-copy"&gt;&lt;code class="sourceCode r"&gt;&lt;span id="cb5-1"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;par&lt;/span&gt;(&lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;mfrow =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;2&lt;/span&gt;))&lt;/span&gt;
+&lt;span id="cb5-2"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;hist&lt;/span&gt;(psis, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;breaks =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'FD'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;main =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;''&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb5-3"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;hist&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;invlogit&lt;/span&gt;(psis), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;breaks =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'FD'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;freq =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;FALSE&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xlim =&lt;/span&gt; &lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;c&lt;/span&gt;(&lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0&lt;/span&gt;, &lt;span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;1&lt;/span&gt;), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;main =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;''&lt;/span&gt;)&lt;/span&gt;
+&lt;span id="cb5-4"&gt;&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;curve&lt;/span&gt;(&lt;span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;"&gt;dbeta&lt;/span&gt;(p, x &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;, n &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;-&lt;/span&gt; x &lt;span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"&gt;+&lt;/span&gt; &lt;span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;"&gt;0.5&lt;/span&gt;), &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;xname =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'p'&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;add =&lt;/span&gt; &lt;span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;"&gt;TRUE&lt;/span&gt;, &lt;span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"&gt;col =&lt;/span&gt; &lt;span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"&gt;'blue'&lt;/span&gt;)&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="cell-output-display"&gt;
+&lt;div&gt;
+&lt;figure class="figure"&gt;
+&lt;p&gt;&lt;img src="https://ddarmon.github.io/post/bounded-bayes/index_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"&gt;&lt;/p&gt;
+&lt;/figure&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Clearly, the simulated draws match the true posterior, as they must.&lt;/p&gt;
+
+
+
+ </description>
+  <category>statistics</category>
+  <category>Bayesian statistics</category>
+  <guid isPermaLink="false">https://shiny.thirdorderscientist.org/blog/posts/2020-12-17-bounded-bayes/</guid>
+  <pubDate>Thu, 17 Dec 2020 05:00:00 GMT</pubDate>
+</item>
+</channel>
 </rss>
